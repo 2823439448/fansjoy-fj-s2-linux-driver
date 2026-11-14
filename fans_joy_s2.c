@@ -59,6 +59,7 @@ struct fansjoy_s2_data {
 	struct input_dev *input_tablet;
 	struct timer_list inrange_timer;
 	bool pen_in_range;
+	bool tip_down;
 };
 
 static int fansjoy_s2_input_mapping(struct hid_device *hdev,
@@ -148,7 +149,7 @@ static void fansjoy_s2_inrange_timer(struct timer_list *t)
 		timer_container_of(data, t, inrange_timer);
 	struct input_dev *input = data->input_tablet;
 
-	if (!input)
+	if (!input || (data->pen_in_range && data->tip_down))
 		return;
 
 	/*
@@ -162,7 +163,36 @@ static void fansjoy_s2_inrange_timer(struct timer_list *t)
 	input_event(input, EV_ABS, ABS_PRESSURE, 0);
 	input_sync(input);
 
-	data->pen_in_range = false;
+	data->tip_down = false;
+}
+
+static int fansjoy_s2_event(struct hid_device *hdev, struct hid_field *field,
+			    struct hid_usage *usage, __s32 value)
+{
+	struct fansjoy_s2_data *data = hid_get_drvdata(hdev);
+
+	if (!data || !data->input_tablet ||
+	    (usage->hid & HID_USAGE_PAGE) != HID_UP_DIGITIZER)
+		return 0;
+
+	switch (usage->hid) {
+	case HID_DG_INRANGE:
+		data->pen_in_range = value != 0;
+		if (!data->pen_in_range)
+			mod_timer(&data->inrange_timer,
+				  jiffies + msecs_to_jiffies(S2_PEN_OUT_DELAY_MS));
+		break;
+	case HID_DG_TIPSWITCH:
+		data->tip_down = value != 0;
+		if (!data->tip_down)
+			mod_timer(&data->inrange_timer,
+				  jiffies + msecs_to_jiffies(S2_PEN_OUT_DELAY_MS));
+		break;
+	default:
+		break;
+	}
+
+	return 0;
 }
 
 static int fansjoy_s2_probe(struct hid_device *hdev,
@@ -241,6 +271,7 @@ static struct hid_driver fansjoy_s2_driver = {
 	.id_table = fansjoy_s2_devices,
 	.probe = fansjoy_s2_probe,
 	.remove = fansjoy_s2_remove,
+	.event = fansjoy_s2_event,
 	.input_mapping = fansjoy_s2_input_mapping,
 	.input_configured = fansjoy_s2_input_configured,
 };

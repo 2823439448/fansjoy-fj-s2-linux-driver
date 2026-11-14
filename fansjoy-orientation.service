@@ -1,0 +1,12 @@
+[Unit]
+Description=Keep Fansjoy FJ-S2 tablet orientation
+After=plasma-workspace.target
+
+[Service]
+Type=simple
+ExecStart=/home/dlc/fansjoy-fj-s2-linux-driver/fansjoy-orientation-watch.sh
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target

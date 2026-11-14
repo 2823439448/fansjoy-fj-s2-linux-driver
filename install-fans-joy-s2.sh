@@ -75,7 +75,8 @@ install_libinput_rule() {
     mkdir -p "$(dirname "${UDEV_RULES_DEST}")"
     cat > "${UDEV_RULES_DEST}" <<EOF
 # Fansjoy FJ-S2 libinput calibration matrix.
-ACTION=="add|change", SUBSYSTEM=="input", ATTRS{idVendor}=="2d80", ATTRS{idProduct}=="3013", ENV{ID_INPUT_TABLET}=="1", ENV{LIBINPUT_CALIBRATION_MATRIX}="${matrix}"
+# Grant the active seat access so KWin can reopen the input node after hotplug.
+ACTION=="add|change", SUBSYSTEM=="input", ATTRS{idVendor}=="2d80", ATTRS{idProduct}=="3013", ENV{ID_INPUT_TABLET}=="1", ENV{LIBINPUT_CALIBRATION_MATRIX}="${matrix}", TAG+="uaccess", RUN{builtin}+="uaccess"
 EOF
     udevadm control --reload-rules
     udevadm trigger
