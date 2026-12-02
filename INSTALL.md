@@ -11,11 +11,11 @@ sudo ./install-fans-joy-s2.sh
 
 This installs the build toolchain and kernel headers, builds the module,
 installs it under `/lib/modules/$(uname -r)/extra/`, enables loading at boot
-through `/etc/modules-load.d/fans-joy-s2.conf`, and installs the libinput
-identity rule plus KDE defaults needed to map the raw tablet axes to the full
-landscape screen without rotation.
+through `/etc/modules-load.d/fans-joy-s2.conf`, and installs the single
+libinput matrix needed for full-area mapping and vertical flip. KDE orientation
+stays at Default to avoid applying the rotation twice.
 
-To install the driver with a custom libinput rotation:
+The explicit equivalent of the recommended `direct` install is:
 
 ```bash
 sudo ./install-fans-joy-s2.sh libinput "0 1 0 -1 0 1"
@@ -61,14 +61,13 @@ Then generate/update calibration data:
 python3 analyze_tablet.py --log raw_tablet.log
 ```
 
-Read `fans_joy_s2_calibration.md`.  If direction is confirmed as identity,
-the driver constants already match the descriptor.
+Read `fans_joy_s2_calibration.md`.  For the FJ-S2, the X descriptor range is
+incorrect: the driver must expose the measured `0..4704` X range.
 
-## 3. libinput calibration (default: no rotation)
+## 3. libinput calibration (vertical flip)
 
-The driver reports raw coordinates and does not rotate them.  The shipped udev
-rule installs an identity matrix by default, so the tablet maps one-to-one to
-a landscape screen:
+The driver reports corrected raw coordinates. The shipped udev rule applies
+the single libinput matrix needed for vertical flip and full-screen mapping:
 
 ```bash
 sudo cp /home/dlc/work/99-fans-joy-s2-calibration.rules /etc/udev/rules.d/
@@ -79,11 +78,11 @@ sudo udevadm trigger
 The default matrix is:
 
 ```text
-1 0 0 0 1 0
+0 1 0 -1 0 1
 ```
 
-If you later want to rotate or mirror the tablet further, edit
-`/etc/udev/rules.d/99-fans-joy-s2-calibration.rules` and reload the rules.
+Keep KDE Orientation at Default. The rotation is already contained in the
+matrix; enabling a second KWin orientation would apply it twice.
 
 ## 4. Build the module
 
@@ -174,12 +173,17 @@ dmesg | grep fans-joy
 
 ## 7. After a kernel upgrade
 
-Because DKMS is not used, the module must be reinstalled after every kernel
-update:
+The recommended installer registers the driver with DKMS, so normal kernel
+updates rebuild and install it automatically.  Verify the new kernel build:
 
 ```bash
-cd /home/dlc/work
-make clean
-make
-sudo make install
+dkms status fans-joy-s2
+modinfo fans_joy_s2
+```
+
+If the module is missing after an update, run the installer again:
+
+```bash
+cd /home/dlc/fansjoy-fj-s2-linux-driver
+sudo ./install-fans-joy-s2.sh libinput "0 1 0 -1 0 1"
 ```

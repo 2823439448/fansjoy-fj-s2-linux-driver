@@ -1,7 +1,8 @@
 obj-m += fans_joy_s2.o
 
-KDIR := /lib/modules/$(shell uname -r)/build
-PWD := $(shell pwd)
+KVER ?= $(shell uname -r)
+KDIR ?= /lib/modules/$(KVER)/build
+PWD := $(CURDIR)
 
 all:
 	$(MAKE) -C $(KDIR) M=$(PWD) modules
@@ -10,8 +11,7 @@ clean:
 	$(MAKE) -C $(KDIR) M=$(PWD) clean
 
 install:
-	sudo mkdir -p /lib/modules/$(shell uname -r)/extra
-	sudo cp fans_joy_s2.ko /lib/modules/$(shell uname -r)/extra/
+	sudo install -D -m 0644 fans_joy_s2.ko /lib/modules/$(KVER)/extra/fans_joy_s2.ko
 	sudo depmod -a
 
 load:

@@ -25,21 +25,21 @@ HID input devices.
 - USB 接口 1：厂商自定义配置接口
 - 内核识别名：`Fansjoy FJ-S2`
 
-## 实测坐标范围
+## 坐标范围
 
 ```text
-X：0..16800
+X：0..4704（描述符错误声明为 16800，驱动已修正）
 Y：0..10500
 pressure：0..8191
 tilt X：-9000..9000
 tilt Y：-9000..9000
 ```
 
-数位板原始坐标轴与横屏方向一致，因此本方案默认使用 **libinput 恒等校准矩阵**
-（不旋转），并让 KDE/libinput 把数位板完整铺满屏幕：
+数位板原始坐标轴与横屏方向一致。驱动先修正 X 轴真实量程，再由单一的
+libinput 矩阵完成“纵向（翻转）”旋转；KWin 方向保持默认：
 
 ```text
-1 0 0 0 1 0
+0 1 0 -1 0 1
 ```
 
 内核驱动本身只负责正确解析该设备的 HID 报告并上报标准输入事件；方向与
@@ -49,13 +49,19 @@ tilt Y：-9000..9000
 
 - `fans_joy_s2.c` — HID 内核驱动源码
 - `Makefile` — 编译脚本
+- `dkms.conf` — 内核升级后自动重新编译的 DKMS 配置
 - `install-fans-joy-s2.sh` — 一键编译、安装、开机自启脚本
 - `99-fans-joy-s2-calibration.rules` — libinput 旋转校准 udev 规则
 - `fans_joy_s2_calibration.md` — 设备校准记录
 - `probe_tablet.py` — pyusb 原始 HID 报告采集脚本
 - `analyze_tablet.py` — 原始坐标分析和校准矩阵生成脚本
 - `diagnose_tablet.py` — 实测 X/Y/pressure 范围诊断脚本
+- `verify_tablet.py` — 绕过 KDE 旋转，验证驱动是否暴露完整硬件范围
+- `verify_mapping.sh` — 检查驱动、udev、KDE 和 KWin 映射是否一致
 - `INSTALL.md` — 详细安装说明
+- `TESTING.md` — 驱动、映射、拔插和内核升级后的回归测试
+- `TROUBLESHOOTING.md` — 历史故障、根因和分层排查顺序
+- `CONTEXT.md` — 压缩后的当前状态和新会话交接摘要
 
 ## 快速安装
 
@@ -86,19 +92,22 @@ sudo ./install-fans-joy-s2.sh
 
 脚本会：
 
-1. 安装 `build-essential` 和当前内核头文件
-2. 编译 `fans_joy_s2.ko`
-3. 安装到 `/lib/modules/$(uname -r)/extra/`
+1. 安装 `build-essential`、DKMS 和当前内核头文件
+2. 通过 DKMS 编译并安装 `fans_joy_s2.ko`
+3. 以后升级内核时自动为新内核重新编译
 4. 写入开机自动加载配置 `/etc/modules-load.d/fans-joy-s2.conf`
-5. 写入 libinput 恒等校准规则 `/etc/udev/rules.d/99-fans-joy-s2-calibration.rules`
-6. 设置 KDE 数位板默认值 `Orientation=0`、全屏映射、`MapToWorkspace=false`
+5. 写入纵向翻转矩阵 `0 1 0 -1 0 1`
+6. 设置 KDE 数位板默认值 `Orientation=0`、工作区全屏拉伸、`MapToWorkspace=true`
 7. 立即加载模块
 
-如果以后想额外旋转，可以显式传入 libinput 矩阵，例如 90° 逆时针：
+`direct` 已经包含本设备需要的“纵向（翻转）”。等价的完整显式命令是：
 
 ```bash
 sudo ./install-fans-joy-s2.sh libinput "0 1 0 -1 0 1"
 ```
+
+KDE 设置中的方向必须保持“默认”，不要再选“纵向”或“纵向（翻转）”；
+旋转已经由上述单一 libinput 矩阵完成。
 
 也可以手动编译：
 
@@ -116,12 +125,13 @@ sudo modprobe fans_joy_s2
 ### 问题 1：坐标范围容易被误判
 
 设备报告描述符中 X 逻辑最大值写的是 `16800`，但一次不完整的抓包曾把 X
-最大值误判为 `4704`，导致数位板只有一半区域可用。
+后来用 `verify_tablet.py` 和真实 libinput 事件确认：硬件 X 的真实最大值就是
+`4704`。描述符中的 `16800` 才是错误的声明。
 
 最终通过 `diagnose_tablet.py` 绕数位板完整移动采集，确认真实范围是：
 
 ```text
-X：0..16800
+X：0..4704
 Y：0..10500
 ```
 
@@ -132,7 +142,7 @@ Y：0..10500
 轴已经和横屏一致，因此标准且稳定的做法是：
 
 ```text
-内核驱动上报原始坐标 + libinput 恒等矩阵 + KDE Orientation=0 / 全屏映射
+内核驱动修正真实轴范围 + 单个 libinput 270° 矩阵 + KDE Orientation=0 / 全屏映射
 ```
 
 ## 搜索关键词

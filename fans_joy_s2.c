@@ -29,18 +29,20 @@
 #define USB_PRODUCT_ID_FANSJOY_S2	0x3013
 
 /*
- * Raw diagnostic capture confirmed the real coordinate ranges:
+ * The report descriptor advertises X as 0..16800, but the firmware only
+ * emits X values in the range 0..4704.  Keeping the advertised maximum makes
+ * libinput use only about 57% of the X range.  After rotation that appears as
+ * large unreachable portions of the screen.
  *
- *   X: 0..16800
- *   Y: 0..10500
- *   pressure: 0..8191
- *
- * The driver reports these raw coordinates unchanged.  The tablet's native
- * landscape axes already match a landscape screen, so the verified libinput
- * calibration matrix is the identity:
- *
- *   LIBINPUT_CALIBRATION_MATRIX="1 0 0 0 1 0"
+ * Y really is 0..10500.  Resolution is adjusted along with the corrected X
+ * range so the reported physical size remains approximately 430 x 269 mm.
  */
+#define S2_X_MIN			0
+#define S2_X_MAX			4704
+#define S2_Y_MIN			0
+#define S2_Y_MAX			10500
+#define S2_X_RESOLUTION			11
+#define S2_Y_RESOLUTION			39
 #define S2_PRESSURE_MIN			0
 #define S2_PRESSURE_MAX			8191
 #define S2_TILT_MIN			(-9000)
@@ -130,11 +132,15 @@ static int fansjoy_s2_input_configured(struct hid_device *hdev,
 	__set_bit(INPUT_PROP_DIRECT, input->propbit);
 
 	/*
-	 * Do not override ABS_X / ABS_Y here.  The generic HID input layer
-	 * already sets them from the device report descriptor, exactly like
-	 * hid-generic.  Overriding them would reset axis resolution and make
-	 * libinput map only part of the tablet.
+	 * The report descriptor's X logical maximum is wrong.  Correct it
+	 * before input_register_device() so libinput normalizes the complete
+	 * hardware range instead of only the lower half.
 	 */
+	input_set_abs_params(input, ABS_X, S2_X_MIN, S2_X_MAX, 0, 0);
+	input_set_abs_params(input, ABS_Y, S2_Y_MIN, S2_Y_MAX, 0, 0);
+	input_abs_set_res(input, ABS_X, S2_X_RESOLUTION);
+	input_abs_set_res(input, ABS_Y, S2_Y_RESOLUTION);
+
 	input_set_abs_params(input, ABS_PRESSURE,
 			     S2_PRESSURE_MIN, S2_PRESSURE_MAX, 0, 0);
 	input_set_abs_params(input, ABS_TILT_X, S2_TILT_MIN, S2_TILT_MAX, 0, 0);
