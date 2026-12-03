@@ -2,8 +2,8 @@
 
 set -u
 
-expected_matrix_udev="0 1 0 -1 0 1"
-expected_matrix_kwin="0,1,0,0,-1,0,1,0,0,0,1,0,0,0,0,1"
+expected_matrix_udev="1 0 0 0 1 0"
+expected_matrix_kwin="1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1"
 failed=0
 
 fail() {
@@ -37,7 +37,7 @@ os.close(fd)
 ' "${event_path}"
 )
 
-[[ "${x_max:-}" == 4704 ]] || fail "ABS_X max is ${x_max:-unknown}, expected 4704"
+[[ "${x_max:-}" == 16800 ]] || fail "ABS_X max is ${x_max:-unknown}, expected 16800"
 [[ "${y_max:-}" == 10500 ]] || fail "ABS_Y max is ${y_max:-unknown}, expected 10500"
 echo "ABS ranges:          X=0..${x_max:-?} Y=0..${y_max:-?}"
 

@@ -6,18 +6,18 @@
 ## Current verified state
 
 ```text
-Date:                2026-12-02
+Date:                2026-12-03
 Kernel:              7.0.0-44-generic
 DKMS:                fans-joy-s2/1.0.0 installed
 Device:              Fansjoy FJ-S2, 2d80:3013
-Event node:          event23 at last verification
+Event node:          event10 at last verification; not stable
 Physical size:       approximately 431 x 269 mm
-Driver X range:      0..4704, resolution 11
+Driver X range:      0..16800, resolution 39
 Driver Y range:      0..10500, resolution 39
-Required rotation:  270 degrees clockwise
-udev matrix:         0 1 0 -1 0 1
+Required rotation:  none (identity)
+udev matrix:         1 0 0 0 1 0
 KWin orientation:    0
-KWin matrix:         0,1,0,0,-1,0,1,0,0,0,1,0,0,0,0,1
+KWin matrix:         1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1
 MapToWorkspace:      true
 OutputArea:          0,0,1,1
 Legacy service:      removed / must stay absent
@@ -31,9 +31,9 @@ RESULT: PASS - driver, udev, KDE and KWin mapping are consistent
 
 ## Decisions that must not regress
 
-- The HID descriptor X maximum `16800` is wrong; hardware X is `0..4704`.
+- Raw evdev confirms hardware X is `0..16800`; smaller values are incomplete captures.
 - The driver must explicitly set `ABS_X`, `ABS_Y` and resolutions.
-- Rotation is expressed only by the calibration matrix.
+- The verified final calibration matrix is the identity.
 - KWin Orientation stays `0`.
 - Mapping is workspace-wide and stretched to fill.
 - No event-number-specific service or daemon is used.
@@ -66,7 +66,7 @@ sudo ./install-fans-joy-s2.sh direct
 Equivalent explicit install:
 
 ```bash
-sudo ./install-fans-joy-s2.sh libinput "0 1 0 -1 0 1"
+sudo ./install-fans-joy-s2.sh libinput "1 0 0 0 1 0"
 ```
 
 ## Compact failure history

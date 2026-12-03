@@ -2,9 +2,9 @@
 
 > Status note: values below that are marked **verified** were read from the
 > live device's sysfs report descriptor / udev data and confirmed by live
-> testing with `fans_joy_s2.ko`.  The firmware's effective X range is `0..4704`
-> even though the descriptor advertises `0..16800`.  The driver corrects that
-> descriptor error before registering the input device.  Y is `0..10500`.
+> testing with `fans_joy_s2.ko`.  Complete evdev capture confirms X is
+> `0..16800` and Y is `0..10500`.  Earlier `4704`/`8191` results came from
+> incomplete physical sweeps.
 > is ever re-captured, `analyze_tablet.py` can regenerate this file.
 
 ## Device identification
@@ -21,8 +21,8 @@
 
 ## Coordinate mapping
 
-- X descriptor range: **0..16800** (incorrect firmware descriptor)
-- Effective X range: **0..4704** (measured through `verify_tablet.py`)
+- X descriptor range: **0..16800** (verified)
+- Effective X range: **0..16800** (verified by complete evdev scan)
 - Y logical range: **0..10500** (verified from report descriptor)
 - X direction: left-to-right increasing (observed)
 - Y direction: top-to-bottom increasing (observed)
@@ -30,10 +30,10 @@
 - Natural orientation: landscape (native long axis = X, native short axis = Y)
 - Screen: **2560x1440** (verified from connected eDP mode)
 - Mapping area: full screen (verified by corner-to-corner pen movement)
-- Rotation needed: **270° clockwise ("纵向（翻转）")**
+- Rotation needed: **none (identity)**
 - Rotation location: **libinput calibration matrix**
-- Libinput calibration matrix: `0 1 0 -1 0 1`
-- KDE/libinput 4x4 form: `0,1,0,0,-1,0,1,0,0,0,1,0,0,0,0,1`
+- Libinput calibration matrix: `1 0 0 0 1 0`
+- KDE/libinput 4x4 form: `1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1`
 
 ## Pressure and buttons
 
@@ -69,17 +69,17 @@
 
 ## Direction and screen mapping
 
-After the driver corrects X to `0..4704`, libinput applies a single 270°
-rotation:
+With the driver exposing both complete axes, the verified transform is the
+identity:
 
 ```text
-0  1 0
--1 0 1
+1 0 0
+0 1 0
 0 0 1
 ```
 
 The six-value form for udev/libinput is:
 
 ```text
-0 1 0 -1 0 1
+1 0 0 0 1 0
 ```

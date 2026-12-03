@@ -4,8 +4,8 @@
 #
 # Usage:
 #   sudo ./install-fans-joy-s2.sh                    # interactive choice
-#   sudo ./install-fans-joy-s2.sh direct             # recommended: full mapping + vertical flip
-#   sudo ./install-fans-joy-s2.sh libinput "0 1 0 -1 0 1"  # same rotation, explicit matrix
+#   sudo ./install-fans-joy-s2.sh direct             # recommended: verified full mapping
+#   sudo ./install-fans-joy-s2.sh libinput "1 0 0 0 1 0"  # same mapping, explicit identity matrix
 #   sudo ./install-fans-joy-s2.sh uninstall          # unload and remove files
 #
 # The script uses the directory containing this script as its source
@@ -24,7 +24,7 @@ DKMS_PACKAGE="fans-joy-s2"
 DKMS_VERSION="1.0.0"
 DKMS_SOURCE_DIR="/usr/src/${DKMS_PACKAGE}-${DKMS_VERSION}"
 LEGACY_MODULE_DEST="/lib/modules/${KVER}/extra/${MODULE_NAME}.ko"
-DEFAULT_MATRIX="0 1 0 -1 0 1"
+DEFAULT_MATRIX="1 0 0 0 1 0"
 MODULES_LOAD_CONF="/etc/modules-load.d/fans-joy-s2.conf"
 UDEV_RULES_DEST="/etc/udev/rules.d/99-fans-joy-s2-calibration.rules"
 
@@ -37,20 +37,20 @@ print_usage() {
     cat >&2 <<EOF
 Usage:
   sudo $0 direct
-      Recommended install: full-area mapping with vertical flip.
-  sudo $0 libinput "0 1 0 -1 0 1"
-      Install the same vertical flip using the explicit libinput matrix.
+      Recommended install: verified full-area mapping.
+  sudo $0 libinput "1 0 0 0 1 0"
+      Install the same mapping using the explicit identity matrix.
   sudo $0 uninstall
       Unload the driver and remove installed files.
 
 Libinput matrix examples:
-  identity:     1 0 0 0 1 0
-  vertical flip: 0 1 0 -1 0 1   # 270 deg clockwise, used by this installer
+  identity:     1 0 0 0 1 0   # used by this installer
+  vertical flip: 0 1 0 -1 0 1
   90 deg CW:    0 -1 1 1 0 0
   180 deg:      -1 0 1 0 -1 1
 
-For FJ-S2, keep KDE Orientation at Default. The matrix already contains the
-required rotation; selecting Orientation as well would apply it twice.
+For FJ-S2, keep KDE Orientation at Default. The verified final transform is the
+identity matrix; enabling an additional orientation applies another transform.
 EOF
 }
 
@@ -62,8 +62,8 @@ choose_mode() {
     fi
 
     echo "Choose install mode:"
-    echo "  1) Direct install: full mapping + vertical flip (recommended)"
-    echo "  2) Install with explicit matrix [0 1 0 -1 0 1]"
+    echo "  1) Direct install: verified full mapping (recommended)"
+    echo "  2) Install with explicit identity matrix [1 0 0 0 1 0]"
     read -rp "Choice [1]: " answer || true
     case "${answer:-1}" in
         2) echo "libinput" ;;

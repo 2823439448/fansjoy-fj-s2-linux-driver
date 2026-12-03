@@ -11,14 +11,13 @@ sudo ./install-fans-joy-s2.sh
 
 This installs the build toolchain and kernel headers, builds the module,
 installs it under `/lib/modules/$(uname -r)/extra/`, enables loading at boot
-through `/etc/modules-load.d/fans-joy-s2.conf`, and installs the single
-libinput matrix needed for full-area mapping and vertical flip. KDE orientation
-stays at Default to avoid applying the rotation twice.
+through `/etc/modules-load.d/fans-joy-s2.conf`, and installs the verified
+identity libinput matrix for full-area mapping. KDE orientation stays at Default.
 
 The explicit equivalent of the recommended `direct` install is:
 
 ```bash
-sudo ./install-fans-joy-s2.sh libinput "0 1 0 -1 0 1"
+sudo ./install-fans-joy-s2.sh libinput "1 0 0 0 1 0"
 ```
 
 To remove it:
@@ -64,10 +63,10 @@ python3 analyze_tablet.py --log raw_tablet.log
 Read `fans_joy_s2_calibration.md`.  For the FJ-S2, the X descriptor range is
 incorrect: the driver must expose the measured `0..4704` X range.
 
-## 3. libinput calibration (vertical flip)
+## 3. libinput calibration (identity)
 
 The driver reports corrected raw coordinates. The shipped udev rule applies
-the single libinput matrix needed for vertical flip and full-screen mapping:
+the identity matrix required for the verified full-screen mapping:
 
 ```bash
 sudo cp /home/dlc/work/99-fans-joy-s2-calibration.rules /etc/udev/rules.d/
@@ -78,11 +77,11 @@ sudo udevadm trigger
 The default matrix is:
 
 ```text
-0 1 0 -1 0 1
+1 0 0 0 1 0
 ```
 
-Keep KDE Orientation at Default. The rotation is already contained in the
-matrix; enabling a second KWin orientation would apply it twice.
+Keep KDE Orientation at Default. The verified net transform is the identity;
+enabling a KWin orientation would add an unintended second transform.
 
 ## 4. Build the module
 
@@ -185,5 +184,5 @@ If the module is missing after an update, run the installer again:
 
 ```bash
 cd /home/dlc/fansjoy-fj-s2-linux-driver
-sudo ./install-fans-joy-s2.sh libinput "0 1 0 -1 0 1"
+sudo ./install-fans-joy-s2.sh libinput "1 0 0 0 1 0"
 ```

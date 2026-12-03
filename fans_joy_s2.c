@@ -29,19 +29,18 @@
 #define USB_PRODUCT_ID_FANSJOY_S2	0x3013
 
 /*
- * The report descriptor advertises X as 0..16800, but the firmware only
- * emits X values in the range 0..4704.  Keeping the advertised maximum makes
- * libinput use only about 57% of the X range.  After rotation that appears as
- * large unreachable portions of the screen.
+ * Raw evdev capture confirms the actual hardware ranges are X 0..16800 and
+ * Y 0..10500.  The X descriptor is therefore correct.  Setting a smaller X
+ * maximum makes real X values overflow libinput's normalized range and causes
+ * cursor jumps, clipping and unstable rotation mapping.
  *
- * Y really is 0..10500.  Resolution is adjusted along with the corrected X
- * range so the reported physical size remains approximately 430 x 269 mm.
+ * The resolutions preserve the reported 430 x 269 mm physical size.
  */
 #define S2_X_MIN			0
-#define S2_X_MAX			4704
+#define S2_X_MAX			16800
 #define S2_Y_MIN			0
 #define S2_Y_MAX			10500
-#define S2_X_RESOLUTION			11
+#define S2_X_RESOLUTION			39
 #define S2_Y_RESOLUTION			39
 #define S2_PRESSURE_MIN			0
 #define S2_PRESSURE_MAX			8191
@@ -132,9 +131,8 @@ static int fansjoy_s2_input_configured(struct hid_device *hdev,
 	__set_bit(INPUT_PROP_DIRECT, input->propbit);
 
 	/*
-	 * The report descriptor's X logical maximum is wrong.  Correct it
-	 * before input_register_device() so libinput normalizes the complete
-	 * hardware range instead of only the lower half.
+	 * Set the measured hardware ranges explicitly.  This matches the report
+	 * descriptor and keeps all values inside libinput's normalized range.
 	 */
 	input_set_abs_params(input, ABS_X, S2_X_MIN, S2_X_MAX, 0, 0);
 	input_set_abs_params(input, ABS_Y, S2_Y_MIN, S2_Y_MAX, 0, 0);

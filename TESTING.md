@@ -42,9 +42,8 @@ Open KDE System Settings -> Drawing Tablet -> Display and verify:
 - Orientation: Default
 - Mapped Area: Stretch and Fill
 
-The driver uses one libinput calibration matrix for the required physical
-rotation. Do not also enable a KWin orientation rotation: that applies a
-second transform and can move the usable area to only half of the screen.
+The verified final transform is the identity matrix. Do not enable a KWin
+orientation transform: that adds a second mapping and makes the cursor wrong.
 
 Verify all mapping invariants together:
 
@@ -71,7 +70,7 @@ udevadm info --query=property --name="${TABLET_EVENT}" |
 ```
 
 The active user must have `rw` access to the event node, and the udev matrix
-must remain `0 1 0 -1 0 1`. There is intentionally no orientation recovery
+must remain `1 0 0 0 1 0`. There is intentionally no orientation recovery
 service: KDE and udev carry the same matrix, while KWin Orientation stays at
 Default. This removes the event-number race that previously applied a second
 transform after hotplug.

@@ -20,10 +20,10 @@
 #   x' = a*x + b*y + c
 #   y' = d*x + e*y + f
 #
-# Inverted-portrait matrix:
+# Verified identity matrix:
 #
 # The uaccess tag and builtin are required for KWin to reopen the new input
 # node after a USB replug or a module reload. Without them the tablet appears
 # in /dev/input but is absent from KWin's libinput device list.
 
-ACTION=="add|change", SUBSYSTEM=="input", ATTRS{idVendor}=="2d80", ATTRS{idProduct}=="3013", ENV{ID_INPUT_TABLET}=="1", ENV{LIBINPUT_CALIBRATION_MATRIX}="0 1 0 -1 0 1", TAG+="uaccess", RUN{builtin}+="uaccess"
+ACTION=="add|change", SUBSYSTEM=="input", ATTRS{idVendor}=="2d80", ATTRS{idProduct}=="3013", ENV{ID_INPUT_TABLET}=="1", ENV{LIBINPUT_CALIBRATION_MATRIX}="1 0 0 0 1 0", TAG+="uaccess", RUN{builtin}+="uaccess"
